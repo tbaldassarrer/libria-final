@@ -85,14 +85,14 @@
 .swal2-deny,
 .malva-confirm-button,
 .review-privacy-button {
-  background: #4b1f67 !important;
+  background: #bd90db !important;
 }
 
 .swal2-confirm:hover,
 .swal2-deny:hover,
 .malva-confirm-button:hover,
 .review-privacy-button:hover {
-  background: #341348 !important;
+  background: #a574c4 !important;
 }
 
 .swal2-cancel,
