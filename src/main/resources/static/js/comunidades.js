@@ -66,8 +66,11 @@ document.addEventListener("DOMContentLoaded", () => {
   function setCoverPreview(imageValue) {
     const hasImage = Boolean(imageValue);
     coverPreview.style.backgroundImage = hasImage
-      ? `linear-gradient(rgba(0,0,0,0.05), rgba(0,0,0,0.05)), url("${imageValue}")`
+      ? `url("${imageValue}")`
       : "";
+    coverPreview.style.backgroundSize = hasImage ? "contain" : "";
+    coverPreview.style.backgroundRepeat = hasImage ? "no-repeat" : "";
+    coverPreview.style.backgroundPosition = hasImage ? "center" : "";
     coverPreview.classList.toggle("has-image", hasImage);
   }
 
@@ -78,7 +81,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     group.querySelectorAll("button").forEach((button) => {
-      button.classList.toggle("is-active", Number(button.dataset.value) <= value);
+      const isActive = Number(button.dataset.value) <= value;
+      button.classList.toggle("is-active", isActive);
+
+      if (groupName === "romance") {
+        button.innerHTML = isActive
+          ? '<i class="fa-solid fa-heart"></i>'
+          : '<i class="fa-regular fa-heart"></i>';
+      } else if (group.classList.contains("quick-stars") || group.classList.contains("mini-stars")) {
+        button.innerHTML = isActive ? "&#9733;" : "&#9734;";
+      }
     });
   }
 
@@ -286,7 +298,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     modalDetail.innerHTML = `
       <div class="journal-modal-detail__top">
-        <div class="journal-modal-detail__cover" style="${entry.coverImage ? `background-image: linear-gradient(rgba(0,0,0,0.05), rgba(0,0,0,0.05)), url('${escapeHtml(entry.coverImage)}');` : ""}"></div>
+        <div class="journal-modal-detail__cover" style="${entry.coverImage ? `--journal-detail-cover: url('${escapeHtml(entry.coverImage)}');` : ""}"></div>
         <div>
           <h3 class="journal-modal-detail__title">${escapeHtml(entry.titulo || "Sin título")}</h3>
           <p class="journal-modal-detail__author">${escapeHtml(entry.autor || "Autora pendiente")}</p>

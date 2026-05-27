@@ -18,6 +18,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
@@ -31,6 +32,11 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @Controller
 public class HomeController {
+
+    private static final String DEFAULT_PROFILE_IMAGE = User.DEFAULT_PROFILE_IMAGE;
+    private static final String DEFAULT_COVER_IMAGE = User.DEFAULT_COVER_IMAGE;
+    private static final int MAX_PROFILE_IMAGE_LENGTH = 700_000;
+    private static final int MAX_COVER_IMAGE_LENGTH = 5_000_000;
 
     @Autowired
     private UserRepository userRepository;
@@ -51,12 +57,74 @@ public class HomeController {
             User user = userRepository.findByNombreUsuario(username);
             model.addAttribute("readingGoal", user != null ? user.getDesafioLectura() : 10);
             model.addAttribute("favoriteQuotesPreview", user != null ? getQuotePreview(user) : List.of());
+            model.addAttribute("profileImage", resolveProfileImage(user));
+            model.addAttribute("coverImage", resolveCoverImage(user));
         } else {
             model.addAttribute("username", "Invitado");
             model.addAttribute("readingGoal", 10);
             model.addAttribute("favoriteQuotesPreview", List.of());
+            model.addAttribute("profileImage", DEFAULT_PROFILE_IMAGE);
+            model.addAttribute("coverImage", DEFAULT_COVER_IMAGE);
         }
         return "home"; // Se renderiza home.html en src/main/resources/templates
+    }
+
+    @PostMapping("/profileImage")
+    @ResponseBody
+    public Map<String, Object> updateProfileImage(
+            @RequestBody Map<String, String> payload,
+            Principal principal) {
+        Map<String, Object> response = new HashMap<>();
+        User user = getAuthenticatedUser(principal);
+
+        if (user == null) {
+            response.put("success", false);
+            response.put("message", "Usuario no autenticado.");
+            return response;
+        }
+
+        String normalizedImage = normalizeProfileImage(payload.get("profileImage"));
+        if (normalizedImage.isEmpty()) {
+            response.put("success", false);
+            response.put("message", "Imagen de perfil no valida.");
+            return response;
+        }
+
+        user.setProfileImage(normalizedImage);
+        userRepository.save(user);
+
+        response.put("success", true);
+        response.put("profileImage", normalizedImage);
+        return response;
+    }
+
+    @PostMapping("/coverImage")
+    @ResponseBody
+    public Map<String, Object> updateCoverImage(
+            @RequestBody Map<String, String> payload,
+            Principal principal) {
+        Map<String, Object> response = new HashMap<>();
+        User user = getAuthenticatedUser(principal);
+
+        if (user == null) {
+            response.put("success", false);
+            response.put("message", "Usuario no autenticado.");
+            return response;
+        }
+
+        String normalizedImage = normalizeCoverProfileImage(payload.get("coverImage"));
+        if (normalizedImage.isEmpty()) {
+            response.put("success", false);
+            response.put("message", "Imagen de portada no valida.");
+            return response;
+        }
+
+        user.setCoverImage(normalizedImage);
+        userRepository.save(user);
+
+        response.put("success", true);
+        response.put("coverImage", normalizedImage);
+        return response;
     }
 
     @GetMapping("/favoriteQuotes")
@@ -270,6 +338,79 @@ public class HomeController {
             return null;
         }
         return userRepository.findByNombreUsuario(principal.getName());
+    }
+
+    private String resolveProfileImage(User user) {
+        if (user == null || user.getProfileImage() == null || user.getProfileImage().isBlank()) {
+            return DEFAULT_PROFILE_IMAGE;
+        }
+        return user.getProfileImage();
+    }
+
+    private String resolveCoverImage(User user) {
+        if (user == null || user.getCoverImage() == null || user.getCoverImage().isBlank()) {
+            return DEFAULT_COVER_IMAGE;
+        }
+        String normalizedCover = normalizeCoverProfileImage(user.getCoverImage());
+        return normalizedCover.isEmpty() ? DEFAULT_COVER_IMAGE : normalizedCover;
+    }
+
+    private String normalizeProfileImage(String profileImage) {
+        if (profileImage == null) {
+            return "";
+        }
+
+        String trimmedImage = profileImage.trim();
+        if (trimmedImage.length() > MAX_PROFILE_IMAGE_LENGTH) {
+            return "";
+        }
+
+        if (trimmedImage.startsWith("images/perfil/") || trimmedImage.startsWith("/images/perfil/")) {
+            return trimmedImage.startsWith("/") ? trimmedImage.substring(1) : trimmedImage;
+        }
+
+        int profilePathIndex = trimmedImage.indexOf("/images/perfil/");
+        if (profilePathIndex >= 0) {
+            return trimmedImage.substring(profilePathIndex + 1);
+        }
+
+        if (trimmedImage.startsWith("data:image/jpeg;base64,")
+                || trimmedImage.startsWith("data:image/png;base64,")
+                || trimmedImage.startsWith("data:image/webp;base64,")
+                || trimmedImage.startsWith("data:image/gif;base64,")) {
+            return trimmedImage;
+        }
+
+        return "";
+    }
+
+    private String normalizeCoverProfileImage(String coverImage) {
+        if (coverImage == null) {
+            return "";
+        }
+
+        String trimmedImage = coverImage.trim();
+        if (trimmedImage.length() > MAX_COVER_IMAGE_LENGTH) {
+            return "";
+        }
+
+        if (trimmedImage.startsWith("images/header/") || trimmedImage.startsWith("/images/header/")) {
+            return trimmedImage.startsWith("/") ? trimmedImage : "/" + trimmedImage;
+        }
+
+        int coverPathIndex = trimmedImage.indexOf("/images/header/");
+        if (coverPathIndex >= 0) {
+            return trimmedImage.substring(coverPathIndex);
+        }
+
+        if (trimmedImage.startsWith("data:image/jpeg;base64,")
+                || trimmedImage.startsWith("data:image/png;base64,")
+                || trimmedImage.startsWith("data:image/webp;base64,")
+                || trimmedImage.startsWith("data:image/gif;base64,")) {
+            return trimmedImage;
+        }
+
+        return "";
     }
 
     private List<FavoriteQuote> getQuotePreview(User user) {

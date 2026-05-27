@@ -20,6 +20,8 @@ public class DatabaseMigrationService {
         addColumnIfMissing("usuariolector", "activation_token", "VARCHAR(100) NULL");
         addColumnIfMissing("usuariolector", "activation_token_created_at", "DATETIME(6) NULL");
         addColumnIfMissing("usuariolector", "quote_name_public", "BIT DEFAULT 0");
+        addColumnIfMissing("usuariolector", "profile_image", "LONGTEXT NULL");
+        addColumnIfMissing("usuariolector", "cover_image", "LONGTEXT NULL");
         addColumnIfMissing("usuariolector", "id_usuario", "INT NULL");
         addColumnIfMissing("usuariolector", "nombre_usuario", "VARCHAR(255) NULL");
         if (columnExists("usuariolector", "idUsuario")) {
@@ -31,6 +33,10 @@ public class DatabaseMigrationService {
         }
         jdbcTemplate.update("UPDATE usuariolector SET enabled = 1 WHERE enabled IS NULL");
         jdbcTemplate.update("UPDATE usuariolector SET quote_name_public = 0 WHERE quote_name_public IS NULL");
+        jdbcTemplate.update("UPDATE usuariolector SET profile_image = 'images/perfil/chica1-02.png' "
+                + "WHERE profile_image IS NULL OR profile_image = ''");
+        jdbcTemplate.update("UPDATE usuariolector SET cover_image = '/images/header/header3.jpg' "
+                + "WHERE cover_image IS NULL OR cover_image = ''");
         addColumnIfMissing("readingjournal", "idLibro", "INT NULL");
         createReadingClubTables();
     }

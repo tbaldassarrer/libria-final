@@ -11,6 +11,21 @@ document.addEventListener("DOMContentLoaded", function () {
     topBar.classList.toggle("barra_superior--scrolled", window.scrollY > 24);
   };
 
+  const normalizePath = (path) => {
+    const normalizedPath = path.replace(/\/+$/, "");
+    return normalizedPath || "/home";
+  };
+
+  const currentPath = normalizePath(window.location.pathname);
+  topBar.querySelectorAll("nav a[href]").forEach((link) => {
+    const linkPath = normalizePath(new URL(link.getAttribute("href"), window.location.origin).pathname);
+    const isActive = linkPath === currentPath;
+    link.classList.toggle("is-active", isActive);
+    if (isActive) {
+      link.setAttribute("aria-current", "page");
+    }
+  });
+
   syncTopBarState();
   window.addEventListener("scroll", syncTopBarState, { passive: true });
 

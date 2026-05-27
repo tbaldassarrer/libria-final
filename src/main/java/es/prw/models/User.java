@@ -13,6 +13,9 @@ import jakarta.persistence.Table;
 @Table(name = "usuariolector")
 public class User {
 
+    public static final String DEFAULT_PROFILE_IMAGE = "images/perfil/chica1-02.png";
+    public static final String DEFAULT_COVER_IMAGE = "/images/header/header3.jpg";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_usuario")
@@ -42,6 +45,12 @@ public class User {
     @Column(name = "quote_name_public")
     private Boolean quoteNamePublic = false;
 
+    @Column(name = "profile_image", columnDefinition = "LONGTEXT")
+    private String profileImage = DEFAULT_PROFILE_IMAGE;
+
+    @Column(name = "cover_image", columnDefinition = "LONGTEXT")
+    private String coverImage = DEFAULT_COVER_IMAGE;
+
     // Constructor vacío obligatorio para JPA
     public User() {}
 
@@ -50,6 +59,8 @@ public class User {
         this.email = email;
         this.password = password;
         this.enabled = false;
+        this.profileImage = DEFAULT_PROFILE_IMAGE;
+        this.coverImage = DEFAULT_COVER_IMAGE;
     }
 
     // Getters y Setters
@@ -123,5 +134,21 @@ public class User {
 
     public void setQuoteNamePublic(Boolean quoteNamePublic) {
         this.quoteNamePublic = quoteNamePublic;
+    }
+
+    public String getProfileImage() {
+        return profileImage;
+    }
+
+    public void setProfileImage(String profileImage) {
+        this.profileImage = profileImage;
+    }
+
+    public String getCoverImage() {
+        return coverImage;
+    }
+
+    public void setCoverImage(String coverImage) {
+        this.coverImage = coverImage;
     }
 }
