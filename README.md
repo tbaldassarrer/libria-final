@@ -1,7 +1,5 @@
 # Libria
 
-Acceso web: **(https://z3zxgmx2-8081.uks1.devtunnels.ms/)**. 
-
 Para acceder a todo el contenido debes crear un usuario, indicar un email real y elegir una contrasena. La cuenta se activa desde el enlace enviado por email.
 
 **Donde viven tus libros.**
