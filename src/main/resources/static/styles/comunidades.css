@@ -84,9 +84,9 @@ body {
 
 .journal-header h1 {
   margin: 0;
-  font-size: clamp(34px, 4vw, 58px);
+  font-size: clamp(2.0rem, 4vw, 3.5rem);
   line-height: 0.98;
-  color: #24142f;
+  color: hsl(273, 40%, 45%);
   font-weight: 700;
 }
 
@@ -1141,6 +1141,11 @@ body {
   }
 }
 
+h2 {
+  color: hsl(273, 40%, 45%) !important;
+  font-weight: normal !important;
+}
+
 @media (max-width: 520px) {
   .journal-page {
     padding: 18px 10px 32px;
@@ -1247,11 +1252,6 @@ body.reading-journal-body {
   letter-spacing: 0.14em;
 }
 
-.journal-header h1 {
-  color: var(--libria-primary);
-  font-size: clamp(2.3rem, 5vw, 4rem);
-  line-height: 1;
-}
 
 .journal-header__actions {
   align-items: flex-end;

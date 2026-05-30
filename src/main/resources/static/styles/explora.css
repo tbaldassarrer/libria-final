@@ -25,8 +25,12 @@ body {
 body {
   min-height: 100vh;
   font-family: "Poppins", sans-serif;
-  background: var(--libria-surface);
-  color: var(--libria-text);
+background:
+  rgb(248 240 255 / 70%)
+  url("../images/fondo-web-libros-02.png");
+
+  background-blend-mode: lighten;
+  background-size: contain;  color: var(--libria-text);
 }
 
 .swal2-container {
@@ -128,9 +132,9 @@ body {
 
 .libria-today-hero h1 {
   margin: 0 0 12px;
-  font-size: clamp(2.3rem, 5vw, 4rem);
+  font-size: clamp(2.0rem, 4vw, 3.5rem);
   line-height: 1;
-  color: var(--libria-primary);
+  color: hsl(273, 40%, 45%);
 }
 
 .libria-today-subtitle {
@@ -178,12 +182,14 @@ body {
 
 .community-block__header h2 {
   margin: 0 0 8px;
-  font-size: clamp(1.5rem, 3vw, 2.05rem);
+  font-size: 24px;
   color: var(--libria-primary);
+    font-weight:600;
+
 }
 
 .community-section--featured .community-block__header h2 {
-  font-size: clamp(2rem, 4vw, 2.95rem);
+  font-size: 30px;
 }
 
 .community-block__header p {
@@ -820,6 +826,11 @@ body {
   .site-footer__creators {
     text-align: center;
   }
+}
+
+h2 {
+  color: hsl(273, 40%, 45%) !important;
+  font-weight: normal !important;
 }
 
 @media (max-width: 520px) {

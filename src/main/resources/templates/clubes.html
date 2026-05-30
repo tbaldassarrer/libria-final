@@ -35,9 +35,9 @@
           <form id="clubCreateForm" class="club-form" autocomplete="off">
             <label class="club-field">
               <span>Libro</span>
-              <select id="clubBook" required>
-                <option value="">Cargando libros...</option>
-              </select>
+              <input id="clubBookInput" type="text" maxlength="255" placeholder="Escribe el título del libro" autocomplete="off" required />
+              <input id="clubBook" type="hidden" />
+              <ul id="clubBookList" class="list-group"></ul>
             </label>
             <label class="club-field">
               <span>Nombre del club</span>

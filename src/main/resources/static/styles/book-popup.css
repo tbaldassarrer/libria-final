@@ -244,3 +244,8 @@
     width: 100%;
   }
 }
+
+h2 {
+  color: hsl(273, 40%, 45%) !important;
+  font-weight: normal !important;
+}

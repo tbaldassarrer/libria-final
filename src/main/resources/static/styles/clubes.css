@@ -54,9 +54,9 @@ body.reading-club-body {
 
 .club-hero h1 {
   margin: 0 0 12px;
-  font-size: clamp(2.3rem, 5vw, 4rem);
+  font-size: clamp(2.0rem, 4vw, 3.5rem);
   line-height: 1;
-  color: var(--libria-primary);
+  color: hsl(273, 40%, 45%);
 }
 
 .club-subtitle {
@@ -107,6 +107,7 @@ body.reading-club-body {
 }
 
 .club-field {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -115,6 +116,101 @@ body.reading-club-body {
 .club-field span {
   color: var(--libria-primary);
   font-weight: 600;
+}
+
+#clubBookList {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-height: 260px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  background: #fff;
+  border: 1px solid rgba(89, 45, 119, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 14px 28px rgba(77, 42, 105, 0.2);
+  z-index: 3000;
+}
+
+#clubBookList .list-group-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  color: #24142f;
+  font-size: 14px;
+  line-height: 1.35;
+  cursor: pointer;
+  border-bottom: 1px solid #f1e9f7;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+#clubBookList .list-group-item:last-child {
+  border-bottom: 0;
+}
+
+#clubBookList .list-group-item:hover,
+#clubBookList .list-group-item:focus {
+  background: #efe3f8;
+  color: #9563b4;
+  outline: none;
+}
+
+#clubBookList .search-status {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  text-align: center;
+  color: #6f6178;
+  cursor: default;
+}
+
+.book-suggestion-cover {
+  width: 34px;
+  height: 48px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #eee;
+}
+
+.book-suggestion-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.book-suggestion-text strong,
+.book-suggestion-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.book-suggestion-text strong {
+  color: #24142f;
+  font-size: 0.88rem;
+}
+
+.book-suggestion-text small {
+  color: #6f6178;
+  font-size: 0.74rem;
+}
+
+.book-suggestion-source {
+  align-self: start;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: hsla(273, 57%, 75%, 0.18);
+  color: hsl(273, 57%, 75%);
+  font-size: 0.66rem;
+  font-weight: 700;
 }
 
 .club-field input,
@@ -507,4 +603,9 @@ body.reading-club-body {
   .site-footer__inner > * + *::before {
     display: none;
   }
+}
+
+h2 {
+  color: hsl(273, 40%, 45%) !important;
+  font-weight: normal !important;
 }

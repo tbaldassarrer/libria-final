@@ -79,6 +79,7 @@ public class SearchBookController {
         }
 
         Map<String, String> suggestion = new HashMap<>();
+        suggestion.put("idLibro", String.valueOf(book.getIdLibro()));
         suggestion.put("titulo", book.getTitulo());
         suggestion.put("autor", book.getAutor());
         suggestion.put("anioEdicion", book.getAnioEdicion());
@@ -137,10 +138,10 @@ public class SearchBookController {
 
     @GetMapping("/getBookDetails")
     @ResponseBody
-    public Map<String, String> getBookDetails(
+    public Map<String, Object> getBookDetails(
             @RequestParam(value = "title", required = false) String title,
             @RequestParam(value = "googleId", required = false) String googleId) {
-        Map<String, String> bookDetails = new HashMap<>();
+        Map<String, Object> bookDetails = new HashMap<>();
 
         if ((title == null || title.trim().isEmpty()) && (googleId == null || googleId.trim().isEmpty())) {
             return bookDetails;
@@ -161,6 +162,7 @@ public class SearchBookController {
             }
 
             if (book != null) {
+                bookDetails.put("idLibro", book.getIdLibro());
                 bookDetails.put("titulo", book.getTitulo());
                 bookDetails.put("autor", book.getAutor());
                 bookDetails.put("genero", book.getGenero());

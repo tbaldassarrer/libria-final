@@ -414,6 +414,11 @@ body {
   }
 }
 
+h2 {
+  color: hsl(273, 40%, 45%) !important;
+  font-weight: normal !important;
+}
+
 @media (max-width: 520px) {
   .barra_superior nav ul {
     display: grid;

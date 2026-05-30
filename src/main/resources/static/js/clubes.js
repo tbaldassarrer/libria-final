@@ -2,7 +2,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const csrfToken = document.querySelector('meta[name="_csrf"]')?.content || "";
   const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content || "X-CSRF-TOKEN";
   const createForm = document.getElementById("clubCreateForm");
-  const bookSelect = document.getElementById("clubBook");
+  const clubBookInput = document.getElementById("clubBookInput");
+  const hiddenBookId = document.getElementById("clubBook");
+  const clubBookList = document.getElementById("clubBookList");
   const clubList = document.getElementById("clubList");
   const clubCount = document.getElementById("clubCount");
   const modal = document.getElementById("clubDiscussionModal");
@@ -13,6 +15,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let clubs = [];
   let selectedClub = null;
+  let currentClubSuggestions = [];
+  let clubBookSearchTimer = null;
 
   function headers() {
     const result = { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" };
@@ -56,15 +60,127 @@ document.addEventListener("DOMContentLoaded", () => {
     return data;
   }
 
-  function renderBooks(books) {
-    if (!books.length) {
-      bookSelect.innerHTML = '<option value="">No hay libros disponibles</option>';
+  function clearClubSelection() {
+    hiddenBookId.value = "";
+    currentClubSuggestions = [];
+    clubBookList.innerHTML = "";
+    clubBookList.style.display = "none";
+  }
+
+  function showClubSearchMessage(message) {
+    clubBookList.innerHTML = `<li class="list-group-item search-status">${escapeHtml(message)}</li>`;
+    clubBookList.style.display = "block";
+  }
+
+  function normalizeClubSuggestion(book) {
+    if (typeof book === "string") {
+      return {
+        title: book,
+        author: "Autor desconocido",
+        year: "",
+        cover: "/images/portadaLibro.jpg",
+        source: "Libria",
+        idLibro: "",
+        googleId: ""
+      };
+    }
+
+    return {
+      title: book?.titulo || "Titulo desconocido",
+      author: book?.autor || "Autor desconocido",
+      year: book?.anioEdicion || "",
+      cover: book?.cover_image || "/images/portadaLibro.jpg",
+      source: book?.source || "Google Books",
+      idLibro: book?.idLibro || "",
+      googleId: book?.googleId || ""
+    };
+  }
+
+  function renderClubSuggestions(suggestions) {
+    clubBookList.innerHTML = suggestions.map((suggestion) => `
+      <li class="list-group-item" tabindex="0">
+        <img class="book-suggestion-cover" src="${escapeHtml(suggestion.cover)}" alt="" />
+        <span class="book-suggestion-text">
+          <strong>${escapeHtml(suggestion.title)}</strong>
+          <small>${escapeHtml(suggestion.author)}${suggestion.year ? " · " + escapeHtml(suggestion.year) : ""}</small>
+        </span>
+        <span class="book-suggestion-source">${escapeHtml(suggestion.source)}</span>
+      </li>
+    `).join("");
+
+    clubBookList.querySelectorAll("li").forEach((item, index) => {
+      item.addEventListener("click", () => selectClubSuggestion(suggestions[index]));
+      item.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          selectClubSuggestion(suggestions[index]);
+        }
+      });
+    });
+
+    clubBookList.style.display = "block";
+  }
+
+  async function fetchClubSuggestions(query) {
+    if (!query) {
+      clearClubSelection();
       return;
     }
 
-    bookSelect.innerHTML = '<option value="">Selecciona un libro</option>' + books.map((book) => (
-      `<option value="${book.idLibro}">${escapeHtml(book.titulo)} · ${escapeHtml(book.autor || "Autor pendiente")}</option>`
-    )).join("");
+    try {
+      const data = await requestJson(`/searchBooks?query=${encodeURIComponent(query)}`);
+      const suggestions = Array.isArray(data) ? data.map(normalizeClubSuggestion) : [];
+
+      if (!suggestions.length) {
+        showClubSearchMessage("No se encontraron resultados.");
+        currentClubSuggestions = [];
+        return;
+      }
+
+      currentClubSuggestions = suggestions;
+      renderClubSuggestions(suggestions);
+    } catch (error) {
+      currentClubSuggestions = [];
+      showClubSearchMessage("No se pudieron cargar sugerencias. Intenta de nuevo.");
+      console.error("Error al buscar libros para el club:", error);
+    }
+  }
+
+  async function resolveClubBookByTitle(title, googleId = "") {
+    const params = new URLSearchParams();
+    if (title) params.set("title", title);
+    if (googleId) params.set("googleId", googleId);
+
+    const data = await requestJson(`/getBookDetails?${params.toString()}`);
+    if (!data || !data.idLibro) {
+      throw new Error("No se pudo identificar el libro. Selecciona una opción de la lista.");
+    }
+
+    hiddenBookId.value = String(data.idLibro);
+    clubBookInput.value = data.titulo || title;
+    clubBookList.style.display = "none";
+    return data;
+  }
+
+  async function selectClubSuggestion(suggestion) {
+    if (!suggestion) {
+      return;
+    }
+
+    clubBookList.style.display = "none";
+    clubBookList.innerHTML = "";
+
+    try {
+      if (suggestion.idLibro) {
+        hiddenBookId.value = suggestion.idLibro;
+        clubBookInput.value = suggestion.title;
+      } else {
+        await resolveClubBookByTitle(suggestion.title, suggestion.googleId);
+      }
+      showToast("Libro seleccionado");
+    } catch (error) {
+      showToast(error.message, "warning");
+    }
   }
 
   function renderClubs(nextClubs) {
@@ -137,7 +253,6 @@ document.addEventListener("DOMContentLoaded", () => {
   async function loadData() {
     try {
       const data = await requestJson("/readingClubs/data");
-      renderBooks(data.books || []);
       renderClubs(data.clubs || []);
     } catch (error) {
       clubList.innerHTML = `<p class="club-empty">${escapeHtml(error.message)}</p>`;
@@ -176,8 +291,23 @@ document.addEventListener("DOMContentLoaded", () => {
   createForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
+    if (!hiddenBookId.value) {
+      const clubQuery = clubBookInput.value.trim();
+      if (!clubQuery) {
+        showToast("Selecciona un libro para el club", "warning");
+        return;
+      }
+
+      try {
+        await resolveClubBookByTitle(clubQuery);
+      } catch (error) {
+        showToast(error.message, "warning");
+        return;
+      }
+    }
+
     const body = new URLSearchParams();
-    body.set("idLibro", bookSelect.value);
+    body.set("idLibro", hiddenBookId.value);
     body.set("name", document.getElementById("clubName").value.trim());
     body.set("currentChapter", document.getElementById("clubChapter").value || "1");
     body.set("description", document.getElementById("clubDescription").value.trim());
@@ -191,7 +321,59 @@ document.addEventListener("DOMContentLoaded", () => {
       renderClubs(data.clubs || []);
       createForm.reset();
       document.getElementById("clubChapter").value = "1";
+      clubBookList.style.display = "none";
       showToast("Club creado");
+    } catch (error) {
+      showToast(error.message, "warning");
+    }
+  });
+
+  clubBookInput.addEventListener("input", () => {
+    const query = clubBookInput.value.trim();
+    hiddenBookId.value = "";
+    currentClubSuggestions = [];
+
+    if (clubBookSearchTimer) {
+      clearTimeout(clubBookSearchTimer);
+    }
+
+    if (query.length === 0) {
+      clubBookList.style.display = "none";
+      clubBookList.innerHTML = "";
+      return;
+    }
+
+    if (query.length < 2) {
+      showClubSearchMessage("Escribe al menos 2 letras para buscar.");
+      return;
+    }
+
+    clubBookSearchTimer = setTimeout(() => fetchClubSuggestions(query), 450);
+  });
+
+  clubBookInput.addEventListener("keydown", async (event) => {
+    if (event.key !== "Enter") {
+      return;
+    }
+
+    event.preventDefault();
+    const query = clubBookInput.value.trim();
+
+    if (!query) {
+      return;
+    }
+
+    if (currentClubSuggestions.length > 0) {
+      const firstSuggestion = currentClubSuggestions[0];
+      if (shouldOpenFirstSuggestion(query, firstSuggestion)) {
+        await selectClubSuggestion(firstSuggestion);
+        return;
+      }
+    }
+
+    try {
+      await resolveClubBookByTitle(query);
+      showToast("Libro seleccionado");
     } catch (error) {
       showToast(error.message, "warning");
     }

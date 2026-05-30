@@ -1,7 +1,7 @@
 :root {
   --navbar-height: 76px;
   --navbar-bg: hsl(273, 57%, 75%);
-  --navbar-bg-scrolled: rgba(190, 144, 219, 0.22);
+  --navbar-bg-scrolled: rgba(190, 144, 219,75%);
   --navbar-text: #ffffff;
   --navbar-text-hover: #865aad;
   --navbar-surface: rgba(255, 255, 255, 0.96);
@@ -109,12 +109,14 @@ body {
 }
 
 .barra_superior__panel nav ul li a:hover {
-  color: var(--navbar-text-hover);
+  color: var(--navbar-text);
   transform: scale(1.03);
 }
 
 .barra_superior__panel nav ul li a.is-active {
-  color: var(--navbar-text-hover);
+  color: var(--navbar-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .search-bar {
