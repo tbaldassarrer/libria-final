@@ -1,7 +1,5 @@
 # Libria
 
-Acceso web: **https://libria-final.onrender.com**. En el plan gratuito puede tardar unos minutos en arrancar.
-
 Para acceder a todo el contenido debes crear un usuario, indicar un email real y elegir una contrasena. La cuenta se activa desde el enlace enviado por email.
 
 **Donde viven tus libros.**
