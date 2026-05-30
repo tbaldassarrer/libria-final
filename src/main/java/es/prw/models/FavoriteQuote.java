@@ -28,14 +28,27 @@ public class FavoriteQuote {
     @Column(name = "ordenVisual", nullable = false)
     private Integer ordenVisual = 0;
 
+    @Column(name = "public_in_libria_today", nullable = false, columnDefinition = "BIT DEFAULT 1")
+    private Boolean publicInLibriaToday = false;
+
+    @Column(name = "publish_name", nullable = false, columnDefinition = "BIT DEFAULT 0")
+    private Boolean publishName = false;
+
     public FavoriteQuote() {
     }
 
     public FavoriteQuote(Integer idUsuario, String texto, String obra, Integer ordenVisual) {
+        this(idUsuario, texto, obra, ordenVisual, false, false);
+    }
+
+    public FavoriteQuote(Integer idUsuario, String texto, String obra, Integer ordenVisual,
+            Boolean publicInLibriaToday, Boolean publishName) {
         this.idUsuario = idUsuario;
         this.texto = texto;
         this.obra = obra;
         this.ordenVisual = ordenVisual;
+        this.publicInLibriaToday = publicInLibriaToday;
+        this.publishName = publishName;
     }
 
     public Integer getIdCita() {
@@ -76,5 +89,21 @@ public class FavoriteQuote {
 
     public void setOrdenVisual(Integer ordenVisual) {
         this.ordenVisual = ordenVisual;
+    }
+
+    public boolean isPublicInLibriaToday() {
+        return Boolean.TRUE.equals(publicInLibriaToday);
+    }
+
+    public void setPublicInLibriaToday(Boolean publicInLibriaToday) {
+        this.publicInLibriaToday = publicInLibriaToday;
+    }
+
+    public boolean isPublishName() {
+        return Boolean.TRUE.equals(publishName);
+    }
+
+    public void setPublishName(Boolean publishName) {
+        this.publishName = publishName;
     }
 }

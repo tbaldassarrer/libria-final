@@ -378,27 +378,95 @@ body {
   font-size: 1rem;
 }
 
-.community-section--quotes .quotes-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  margin-top: 24px;
-}
-
 .community-section--quotes {
   padding: 30px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.62);
   border: 1px solid var(--libria-primary-border);
   box-shadow: 0 14px 30px rgba(149, 99, 180, 0.12);
+  overflow: hidden;
+}
+
+.quotes-carousel {
+  position: relative;
+  margin-top: 24px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.quotes-carousel::before,
+.quotes-carousel::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: min(96px, 14vw);
+  pointer-events: none;
+}
+
+.quotes-carousel::before {
+  left: 0;
+  background: linear-gradient(90deg, rgba(253, 249, 255, 0.96), rgba(253, 249, 255, 0));
+}
+
+.quotes-carousel::after {
+  right: 0;
+  background: linear-gradient(270deg, rgba(253, 249, 255, 0.96), rgba(253, 249, 255, 0));
+}
+
+.quotes-grid {
+  display: flex;
+  width: max-content;
+  animation: quote-carousel-scroll var(--quote-carousel-duration, 44s) linear infinite;
+  will-change: transform;
+}
+
+.quotes-carousel:hover .quotes-grid,
+.quotes-carousel:focus-within .quotes-grid {
+  animation-play-state: paused;
+}
+
+.quotes-carousel__group {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 18px;
+  padding-right: 18px;
+}
+
+@keyframes quote-carousel-scroll {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quotes-grid {
+    width: auto;
+    overflow-x: auto;
+    animation: none;
+    scrollbar-width: none;
+  }
+
+  .quotes-grid::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .quote-card {
-  min-height: 100%;
+  flex: 0 0 clamp(300px, 45vw, 560px);
+  min-height: 210px;
   padding: 22px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.72);
   border: 1px solid rgba(149, 99, 180, 0.16);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 .quote-card__tag {
@@ -416,8 +484,12 @@ body {
 .quote-card__text {
   margin: 22px 0 0;
   color: var(--libria-text);
-  font-size: 1.2rem;
-  line-height: 2;
+  font-size: clamp(1rem, 1.8vw, 1.2rem);
+  line-height: 1.8;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .quote-card__work {
@@ -784,12 +856,19 @@ body {
     display: none;
   }
 
-  .community-section--quotes .quotes-grid {
-    grid-template-columns: 1fr;
-  }
-
   .community-section--quotes {
     padding: 20px;
+  }
+
+  .quotes-carousel::before,
+  .quotes-carousel::after {
+    width: 42px;
+  }
+
+  .quote-card {
+    flex-basis: min(82vw, 360px);
+    min-height: 220px;
+    padding: 18px;
   }
 
   .community-reviews-modal.is-open {

@@ -10,6 +10,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const carousel = document.getElementById("currentReadsCarousel");
     const prevButton = document.querySelector(".community-carousel__nav--prev");
     const nextButton = document.querySelector(".community-carousel__nav--next");
+    const quotesCarousel = document.getElementById("communityQuotesCarousel");
+
+    initInfiniteQuotesCarousel();
 
     if (!modal || !titleElement || !authorElement || !coverElement || !listElement) {
         return;
@@ -177,5 +180,36 @@ document.addEventListener("DOMContentLoaded", function () {
         nextButton.addEventListener("click", function () {
             carousel.scrollBy({ left: scrollAmount(), behavior: "smooth" });
         });
+    }
+
+    function initInfiniteQuotesCarousel() {
+        if (!quotesCarousel || quotesCarousel.dataset.initialized === "true") {
+            return;
+        }
+
+        const quoteCards = Array.from(quotesCarousel.querySelectorAll(".quote-card"));
+        if (quoteCards.length === 0) {
+            return;
+        }
+
+        quotesCarousel.dataset.initialized = "true";
+        quotesCarousel.innerHTML = "";
+
+        const originalGroup = document.createElement("div");
+        originalGroup.className = "quotes-carousel__group";
+
+        const clonedGroup = document.createElement("div");
+        clonedGroup.className = "quotes-carousel__group";
+        clonedGroup.setAttribute("aria-hidden", "true");
+
+        quoteCards.forEach(card => {
+            originalGroup.appendChild(card);
+            const clone = card.cloneNode(true);
+            clone.tabIndex = -1;
+            clonedGroup.appendChild(clone);
+        });
+
+        quotesCarousel.append(originalGroup, clonedGroup);
+        quotesCarousel.style.setProperty("--quote-carousel-duration", `${Math.max(34, quoteCards.length * 8)}s`);
     }
 });

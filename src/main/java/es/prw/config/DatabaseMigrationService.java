@@ -16,6 +16,7 @@ public class DatabaseMigrationService {
 
     @PostConstruct
     public void migrate() {
+        createMigrationTable();
         addColumnIfMissing("usuariolector", "enabled", "BIT DEFAULT 1");
         addColumnIfMissing("usuariolector", "activation_token", "VARCHAR(100) NULL");
         addColumnIfMissing("usuariolector", "activation_token_created_at", "DATETIME(6) NULL");
@@ -37,8 +38,33 @@ public class DatabaseMigrationService {
                 + "WHERE profile_image IS NULL OR profile_image = ''");
         jdbcTemplate.update("UPDATE usuariolector SET cover_image = '/images/header/header3.jpg' "
                 + "WHERE cover_image IS NULL OR cover_image = ''");
+        addColumnIfMissing("citasfavoritas", "public_in_libria_today", "BIT DEFAULT 1");
+        addColumnIfMissing("citasfavoritas", "publish_name", "BIT DEFAULT 0");
+        migrateFavoriteQuoteVisibilityDefaults();
         addColumnIfMissing("readingjournal", "idLibro", "INT NULL");
         createReadingClubTables();
+    }
+
+    private void createMigrationTable() {
+        jdbcTemplate.execute("""
+                CREATE TABLE IF NOT EXISTS libria_migration (
+                    migration_key VARCHAR(120) PRIMARY KEY,
+                    applied_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                )
+                """);
+    }
+
+    private void migrateFavoriteQuoteVisibilityDefaults() {
+        String migrationKey = "favorite_quote_visibility_defaults";
+        if (isMigrationApplied(migrationKey)) {
+            return;
+        }
+
+        jdbcTemplate.update("UPDATE citasfavoritas SET public_in_libria_today = 1");
+        jdbcTemplate.update("UPDATE citasfavoritas cf "
+                + "JOIN usuariolector u ON cf.idUsuario = u.id_usuario "
+                + "SET cf.publish_name = COALESCE(u.quote_name_public, 0)");
+        markMigrationApplied(migrationKey);
     }
 
     private void createReadingClubTables() {
@@ -95,5 +121,18 @@ public class DatabaseMigrationService {
                 columnName);
 
         return count != null && count > 0;
+    }
+
+    private boolean isMigrationApplied(String migrationKey) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM libria_migration WHERE migration_key = ?",
+                Integer.class,
+                migrationKey);
+
+        return count != null && count > 0;
+    }
+
+    private void markMigrationApplied(String migrationKey) {
+        jdbcTemplate.update("INSERT INTO libria_migration (migration_key) VALUES (?)", migrationKey);
     }
 }
