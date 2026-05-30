@@ -26,7 +26,7 @@
     <script src="js/review.js?v=5"></script>
     <script src="js/user.js?v=4"></script>
     <script src="js/favorites.js?v=4"></script>
-    <script src="js/quotes.js?v=5"></script>
+    <script src="js/quotes.js?v=7"></script>
    
 
   </head>
@@ -285,6 +285,22 @@
         <span>Obra</span>
         <input id="favoriteQuoteWork" type="text" maxlength="255" placeholder="Libro, saga o autora" />
       </label>
+      <fieldset class="favorite-quote-form__privacy">
+        <label class="favorite-quote-form__check">
+          <input id="favoriteQuotePublic" type="checkbox" />
+          <span>Publicar esta cita en Libria Hoy</span>
+        </label>
+        <div id="favoriteQuoteAuthorOptions" class="favorite-quote-form__author-options">
+          <label>
+            <input type="radio" name="favoriteQuoteAuthor" value="name" />
+            <span>Publicar con mi nombre</span>
+          </label>
+          <label>
+            <input type="radio" name="favoriteQuoteAuthor" value="anonymous" checked />
+            <span>Publicar como an&oacute;nimo</span>
+          </label>
+        </div>
+      </fieldset>
       <div class="favorite-quote-form__actions">
         <button type="submit" id="favoriteQuoteSubmit">Agregar cita</button>
         <button type="button" id="favoriteQuoteCancel" class="favorite-quote-form__secondary">Cancelar</button>

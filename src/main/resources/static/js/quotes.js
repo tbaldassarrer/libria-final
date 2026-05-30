@@ -11,6 +11,8 @@
   const quoteIdInput = document.getElementById("favoriteQuoteId");
   const quoteTextInput = document.getElementById("favoriteQuoteText");
   const quoteWorkInput = document.getElementById("favoriteQuoteWork");
+  const quotePublicInput = document.getElementById("favoriteQuotePublic");
+  const quoteAuthorOptions = document.getElementById("favoriteQuoteAuthorOptions");
   const submitButton = document.getElementById("favoriteQuoteSubmit");
   const cancelButton = document.getElementById("favoriteQuoteCancel");
   const modalTitle = modal.querySelector(".favorite-quotes-modal__header h3");
@@ -24,6 +26,7 @@
   const csrfToken = document.querySelector('meta[name="_csrf"]')?.content || "";
   const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content || "X-CSRF-TOKEN";
 
+  updateAuthorOptionsVisibility();
   loadQuotes();
 
   openModalButton?.addEventListener("click", function () {
@@ -53,6 +56,8 @@
     event.preventDefault();
     saveQuote();
   });
+
+  quotePublicInput?.addEventListener("change", updateAuthorOptionsVisibility);
 
   function loadQuotes() {
     fetch("/favoriteQuotes")
@@ -109,9 +114,13 @@
     quotes.forEach(quote => {
       const item = document.createElement("article");
       item.className = "favorite-quote-card";
+      const privacyText = quote.publicInLibriaToday
+        ? `Publicada en Libria Hoy como ${quote.publishName ? "tu nombre" : "anonimo"}`
+        : "Solo visible en tus citas favoritas";
       item.innerHTML = `
         <p class="favorite-quote-card__text">"${escapeHtml(quote.texto)}"</p>
         <p class="favorite-quote-card__work">- ${escapeHtml(quote.obra)}</p>
+        <p class="favorite-quote-card__privacy">${escapeHtml(privacyText)}</p>
         <div class="favorite-quote-card__actions">
           <button type="button" class="favorite-quote-card__button" data-action="edit">Editar</button>
           <button type="button" class="favorite-quote-card__button favorite-quote-card__button--danger" data-action="delete">Eliminar</button>
@@ -122,13 +131,16 @@
         quoteIdInput.value = quote.idCita;
         quoteTextInput.value = quote.texto;
         quoteWorkInput.value = quote.obra;
+        quotePublicInput.checked = Boolean(quote.publicInLibriaToday);
+        setAuthorChoice(quote.publishName ? "name" : "anonymous");
+        updateAuthorOptionsVisibility();
         submitButton.textContent = "Guardar cambios";
         openQuotesModal("edit");
         quoteTextInput.focus();
       });
 
       item.querySelector('[data-action="delete"]').addEventListener("click", function () {
-        deleteQuote(quote.idCita);
+        confirmDeleteQuote(quote);
       });
 
       listContainer.appendChild(item);
@@ -149,6 +161,8 @@
     const body = new URLSearchParams();
     body.set("texto", texto);
     body.set("obra", obra);
+    body.set("publicInLibriaToday", String(Boolean(quotePublicInput?.checked)));
+    body.set("publishName", String(getAuthorChoice() === "name"));
     if (isEditing) {
       body.set("idCita", quoteIdInput.value);
     }
@@ -236,10 +250,41 @@
       });
   }
 
+  function confirmDeleteQuote(quote) {
+    if (typeof Swal === "undefined") {
+      if (confirm("Seguro que quieres eliminar esta cita favorita?")) {
+        deleteQuote(quote.idCita);
+      }
+      return;
+    }
+
+    Swal.fire({
+      title: "Eliminar cita",
+      text: "Seguro que quieres eliminar esta cita favorita?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Si, eliminar",
+      cancelButtonText: "Cancelar",
+      heightAuto: false,
+      customClass: {
+        popup: "malva-popup",
+        confirmButton: "malva-confirm-button",
+        cancelButton: "review-privacy-cancel"
+      }
+    }).then(result => {
+      if (result.isConfirmed) {
+        deleteQuote(quote.idCita);
+      }
+    });
+  }
+
   function resetQuoteForm() {
     quoteIdInput.value = "";
     quoteTextInput.value = "";
     quoteWorkInput.value = "";
+    if (quotePublicInput) quotePublicInput.checked = false;
+    setAuthorChoice("anonymous");
+    updateAuthorOptionsVisibility();
     submitButton.textContent = "Agregar cita";
   }
 
@@ -291,6 +336,29 @@
     }
 
     alert(text);
+  }
+
+  function getAuthorChoice() {
+    return form.querySelector('input[name="favoriteQuoteAuthor"]:checked')?.value || "anonymous";
+  }
+
+  function setAuthorChoice(value) {
+    const input = form.querySelector(`input[name="favoriteQuoteAuthor"][value="${value}"]`);
+    if (input) input.checked = true;
+  }
+
+  function updateAuthorOptionsVisibility() {
+    if (!quoteAuthorOptions) {
+      return;
+    }
+
+    const isPublic = Boolean(quotePublicInput?.checked);
+    quoteAuthorOptions.hidden = !isPublic;
+    quoteAuthorOptions.setAttribute("aria-hidden", String(!isPublic));
+
+    if (!isPublic) {
+      setAuthorChoice("anonymous");
+    }
   }
 
   function escapeHtml(value) {

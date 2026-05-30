@@ -117,15 +117,17 @@
         <h2>Citas que se quedan contigo</h2>
         <p>Fragmentos que los lectores han querido guardar.</p>
       </div>
-      <div class="quotes-grid" th:if="${!#lists.isEmpty(communityQuotes)}">
-        <article class="quote-card" th:each="quote : ${communityQuotes}">
-          <span class="quote-card__tag" th:text="${quote.microcopy}">Guardada por un lector</span>
-          <p class="quote-card__text">
-            &ldquo;<span th:text="${quote.texto}">Texto</span>&rdquo;
-          </p>
-          <p class="quote-card__work">- <span th:text="${quote.obra}">Obra</span></p>
-          <p class="quote-card__user">Compartida por <span th:text="${quote.usuario}">Anónimo</span></p>
-        </article>
+      <div class="quotes-carousel" th:if="${!#lists.isEmpty(communityQuotes)}" aria-label="Carrusel de citas de la comunidad">
+        <div class="quotes-grid" id="communityQuotesCarousel">
+          <article class="quote-card" th:each="quote : ${communityQuotes}">
+            <span class="quote-card__tag" th:text="${quote.microcopy}">Guardada por un lector</span>
+            <p class="quote-card__text">
+              &ldquo;<span th:text="${quote.texto}">Texto</span>&rdquo;
+            </p>
+            <p class="quote-card__work">- <span th:text="${quote.obra}">Obra</span></p>
+            <p class="quote-card__user">Compartida por <span th:text="${quote.usuario}">Anónimo</span></p>
+          </article>
+        </div>
       </div>
       <div class="community-empty" th:if="${#lists.isEmpty(communityQuotes)}">
         Todav&iacute;a no hay citas guardadas. Encuentra una que te marque.
@@ -197,6 +199,6 @@
   <script src="/js/book.js?v=16"></script>
   <script src="/js/reading.js?v=12"></script>
   <script src="/js/review.js?v=5"></script>
-  <script src="/js/explora.js?v=6"></script>
+  <script src="/js/explora.js?v=7"></script>
 </body>
 </html>

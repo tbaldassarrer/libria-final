@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.Comparator;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.stereotype.Controller;
@@ -43,6 +45,9 @@ public class HomeController {
 
     @Autowired
     private FavoriteQuoteRepository favoriteQuoteRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @GetMapping("/")
     public String root() {
@@ -139,8 +144,15 @@ public class HomeController {
             return response;
         }
 
-        response.put("success", true);
-        response.put("quotes", mapQuotes(getQuotesForDisplay(user)));
+        try {
+            ensureFavoriteQuotePrivacyColumns();
+            response.put("success", true);
+            response.put("quotes", mapQuotes(getQuotesForDisplay(user)));
+        } catch (DataAccessException e) {
+            response.put("success", false);
+            response.put("quotes", new ArrayList<>());
+            response.put("message", "No se pudieron cargar las citas favoritas.");
+        }
         response.put("quoteNamePublic", user.isQuoteNamePublic());
         response.put("username", user.getNombreUsuario());
         return response;
@@ -174,6 +186,8 @@ public class HomeController {
     public Map<String, Object> createFavoriteQuote(
             @RequestParam("texto") String texto,
             @RequestParam("obra") String obra,
+            @RequestParam(value = "publicInLibriaToday", defaultValue = "false") boolean publicInLibriaToday,
+            @RequestParam(value = "publishName", defaultValue = "false") boolean publishName,
             Principal principal) {
         Map<String, Object> response = new HashMap<>();
         User user = getAuthenticatedUser(principal);
@@ -192,8 +206,21 @@ public class HomeController {
             return response;
         }
 
-        int nextOrder = favoriteQuoteRepository.findByIdUsuarioOrderByOrdenVisualAscIdCitaAsc(user.getIdUsuario()).size();
-        favoriteQuoteRepository.save(new FavoriteQuote(user.getIdUsuario(), normalizedText, normalizedWork, nextOrder));
+        try {
+            ensureFavoriteQuotePrivacyColumns();
+            int nextOrder = favoriteQuoteRepository.findByIdUsuarioOrderByOrdenVisualAscIdCitaAsc(user.getIdUsuario()).size();
+            favoriteQuoteRepository.save(new FavoriteQuote(
+                    user.getIdUsuario(),
+                    normalizedText,
+                    normalizedWork,
+                    nextOrder,
+                    publicInLibriaToday,
+                    publicInLibriaToday && publishName));
+        } catch (DataAccessException e) {
+            response.put("success", false);
+            response.put("message", "No se pudo guardar la cita. Revisa que la base de datos este actualizada.");
+            return response;
+        }
 
         response.put("success", true);
         response.put("quotes", mapQuotes(getQuotesForDisplay(user)));
@@ -206,6 +233,8 @@ public class HomeController {
             @RequestParam("idCita") int idCita,
             @RequestParam("texto") String texto,
             @RequestParam("obra") String obra,
+            @RequestParam(value = "publicInLibriaToday", defaultValue = "false") boolean publicInLibriaToday,
+            @RequestParam(value = "publishName", defaultValue = "false") boolean publishName,
             Principal principal) {
         Map<String, Object> response = new HashMap<>();
         User user = getAuthenticatedUser(principal);
@@ -213,13 +242,6 @@ public class HomeController {
         if (user == null) {
             response.put("success", false);
             response.put("message", "Usuario no autenticado.");
-            return response;
-        }
-
-        FavoriteQuote quote = favoriteQuoteRepository.findById(idCita).orElse(null);
-        if (quote == null || user.getIdUsuario() != quote.getIdUsuario()) {
-            response.put("success", false);
-            response.put("message", "Cita no encontrada.");
             return response;
         }
 
@@ -231,9 +253,25 @@ public class HomeController {
             return response;
         }
 
-        quote.setTexto(normalizedText);
-        quote.setObra(normalizedWork);
-        favoriteQuoteRepository.save(quote);
+        try {
+            ensureFavoriteQuotePrivacyColumns();
+            FavoriteQuote quote = favoriteQuoteRepository.findById(idCita).orElse(null);
+            if (quote == null || user.getIdUsuario() != quote.getIdUsuario()) {
+                response.put("success", false);
+                response.put("message", "Cita no encontrada.");
+                return response;
+            }
+
+            quote.setTexto(normalizedText);
+            quote.setObra(normalizedWork);
+            quote.setPublicInLibriaToday(publicInLibriaToday);
+            quote.setPublishName(publicInLibriaToday && publishName);
+            favoriteQuoteRepository.save(quote);
+        } catch (DataAccessException e) {
+            response.put("success", false);
+            response.put("message", "No se pudo actualizar la cita. Revisa que la base de datos este actualizada.");
+            return response;
+        }
 
         response.put("success", true);
         response.put("quotes", mapQuotes(getQuotesForDisplay(user)));
@@ -254,10 +292,18 @@ public class HomeController {
             return response;
         }
 
-        FavoriteQuote quote = favoriteQuoteRepository.findById(idCita).orElse(null);
-        if (quote == null || user.getIdUsuario() != quote.getIdUsuario()) {
+        FavoriteQuote quote;
+        try {
+            ensureFavoriteQuotePrivacyColumns();
+            quote = favoriteQuoteRepository.findById(idCita).orElse(null);
+            if (quote == null || user.getIdUsuario() != quote.getIdUsuario()) {
+                response.put("success", false);
+                response.put("message", "Cita no encontrada.");
+                return response;
+            }
+        } catch (DataAccessException e) {
             response.put("success", false);
-            response.put("message", "Cita no encontrada.");
+            response.put("message", "No se pudo eliminar la cita. Revisa que la base de datos este actualizada.");
             return response;
         }
 
@@ -323,7 +369,7 @@ public class HomeController {
         model.addAttribute("currentReads", getCommunityCurrentReads(10));
         model.addAttribute("favoriteBooks", getCommunityFavoriteBooks(8));
         model.addAttribute("completedBooks", getCommunityCompletedHighlights(8));
-        model.addAttribute("communityQuotes", getCommunityQuotes(8));
+        model.addAttribute("communityQuotes", getCommunityQuotes(24));
         model.addAttribute("libriaPulse", getLibriaPulseStats());
         return "explora";
     }
@@ -338,6 +384,26 @@ public class HomeController {
             return null;
         }
         return userRepository.findByNombreUsuario(principal.getName());
+    }
+
+    private void ensureFavoriteQuotePrivacyColumns() {
+        addColumnIfMissing("citasfavoritas", "public_in_libria_today", "BIT DEFAULT 1");
+        addColumnIfMissing("citasfavoritas", "publish_name", "BIT DEFAULT 0");
+        jdbcTemplate.update("UPDATE citasfavoritas SET public_in_libria_today = 1 WHERE public_in_libria_today IS NULL");
+        jdbcTemplate.update("UPDATE citasfavoritas SET publish_name = 0 WHERE publish_name IS NULL");
+    }
+
+    private void addColumnIfMissing(String tableName, String columnName, String definition) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.COLUMNS "
+                        + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
+                Integer.class,
+                tableName,
+                columnName);
+
+        if (count == null || count == 0) {
+            jdbcTemplate.execute("ALTER TABLE " + tableName + " ADD COLUMN " + columnName + " " + definition);
+        }
     }
 
     private String resolveProfileImage(User user) {
@@ -431,6 +497,8 @@ public class HomeController {
             item.put("idCita", quote.getIdCita());
             item.put("texto", quote.getTexto());
             item.put("obra", quote.getObra());
+            item.put("publicInLibriaToday", quote.isPublicInLibriaToday());
+            item.put("publishName", quote.isPublishName());
             mapped.add(item);
         }
         return mapped;
@@ -535,25 +603,27 @@ public class HomeController {
 
     private List<Map<String, Object>> getCommunityQuotes(int limit) {
         List<Map<String, Object>> quotes = new ArrayList<>();
-        favoriteQuoteRepository.findAll()
-                .stream()
-                .sorted((a, b) -> Integer.compare(
-                        b.getIdCita() == null ? 0 : b.getIdCita(),
-                        a.getIdCita() == null ? 0 : a.getIdCita()))
-                .limit(limit)
-                .forEach(quote -> {
-                    Map<String, Object> item = new HashMap<>();
-                    item.put("texto", quote.getTexto());
-                    item.put("obra", quote.getObra());
-                    User quoteUser = userRepository.findById(quote.getIdUsuario()).orElse(null);
-                    item.put("usuario", quoteUser != null && quoteUser.isQuoteNamePublic()
-                            ? quoteUser.getNombreUsuario()
-                            : "Anónimo");
-                    item.put("microcopy", quotes.size() % 2 == 0
-                            ? "Guardada por un lector"
-                            : "Una frase que merece quedarse");
-                    quotes.add(item);
-                });
+        try {
+            ensureFavoriteQuotePrivacyColumns();
+            favoriteQuoteRepository.findByPublicInLibriaTodayTrueOrderByIdCitaDesc()
+                    .stream()
+                    .limit(limit)
+                    .forEach(quote -> {
+                        Map<String, Object> item = new HashMap<>();
+                        item.put("texto", quote.getTexto());
+                        item.put("obra", quote.getObra());
+                        User quoteUser = userRepository.findById(quote.getIdUsuario()).orElse(null);
+                        item.put("usuario", quoteUser != null && quote.isPublishName()
+                                ? quoteUser.getNombreUsuario()
+                                : "Anónimo");
+                        item.put("microcopy", quotes.size() % 2 == 0
+                                ? "Guardada por un lector"
+                                : "Una frase que merece quedarse");
+                        quotes.add(item);
+                    });
+        } catch (DataAccessException e) {
+            System.out.println("Error al cargar citas de comunidad: " + e.getMessage());
+        }
         return quotes;
     }
 
@@ -562,7 +632,17 @@ public class HomeController {
                 countRegistroLectura("SELECT COUNT(*) FROM registrolectura WHERE estadoLectura = 'En progreso'"),
                 countRegistroLectura("SELECT COUNT(*) FROM registrolectura WHERE estadoLectura = 'Completado'"),
                 countRegistroLectura("SELECT COUNT(*) FROM registrolectura WHERE estadoLectura = 'Completado' AND puntuacion = 5"),
-                Math.toIntExact(favoriteQuoteRepository.count()));
+                countPublicFavoriteQuotes());
+    }
+
+    private int countPublicFavoriteQuotes() {
+        try {
+            ensureFavoriteQuotePrivacyColumns();
+            return Math.toIntExact(favoriteQuoteRepository.countByPublicInLibriaTodayTrue());
+        } catch (DataAccessException e) {
+            System.out.println("Error al contar citas publicas de Libria: " + e.getMessage());
+            return 0;
+        }
     }
 
     private int countRegistroLectura(String sql) {

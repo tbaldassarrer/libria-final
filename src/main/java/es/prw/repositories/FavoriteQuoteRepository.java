@@ -16,6 +16,10 @@ public interface FavoriteQuoteRepository extends JpaRepository<FavoriteQuote, In
 
     List<FavoriteQuote> findByIdUsuarioOrderByOrdenVisualDescIdCitaDesc(Integer idUsuario);
 
+    List<FavoriteQuote> findByPublicInLibriaTodayTrueOrderByIdCitaDesc();
+
+    long countByPublicInLibriaTodayTrue();
+
     @Modifying
     @Transactional
     long deleteByTextoAndObra(String texto, String obra);

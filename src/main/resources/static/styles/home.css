@@ -824,17 +824,18 @@ header {
 .favorite-quotes-modal {
   display: none;
   position: fixed;
-  top: 50%;
+  top: 50dvh;
   left: 50%;
   transform: translate(-50%, -50%);
   width: min(92vw, 860px);
-  max-height: min(86vh, 820px);
-  padding: 22px;
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 2.4vw, 22px);
   border-radius: 18px;
   background: #fbf6ff;
   box-shadow: 0 22px 48px rgba(47, 26, 68, 0.28);
   z-index: 1999;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .favorite-quotes-modal__header {
@@ -842,7 +843,7 @@ header {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: clamp(10px, 2vh, 18px);
 }
 
 .favorite-quotes-modal__header h3 {
@@ -871,7 +872,11 @@ header {
   display: grid;
   grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
   gap: 18px;
-  max-height: calc(min(86vh, 820px) - 84px);
+  max-height: calc(100dvh - 112px);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
 }
 
 .favorite-quotes-modal--add .favorite-quotes-list {
@@ -882,8 +887,8 @@ header {
   width: min(100%, 420px);
   margin: 0 auto;
   min-height: 0;
-  padding: 22px;
-  gap: 16px;
+  padding: clamp(14px, 2.5vw, 22px);
+  gap: clamp(10px, 1.8vh, 16px);
   box-shadow: 0 16px 32px rgba(106, 67, 143, 0.12);
 }
 
@@ -893,7 +898,7 @@ header {
   justify-items: center;
   max-width: 520px;
   margin: 0 auto;
-  padding: 8px 0 6px;
+  padding: 4px 0 6px;
 }
 
 .favorite-quotes-modal--list .favorite-quote-form {
@@ -916,6 +921,7 @@ header {
   border-radius: 14px;
   background: rgba(240, 224, 255, 0.72);
   box-shadow: inset 0 0 0 1px rgba(140, 72, 204, 0.1);
+  box-sizing: border-box;
 }
 
 .favorite-quote-form__field {
@@ -942,7 +948,7 @@ header {
 }
 
 .favorite-quote-form__field textarea {
-  min-height: 170px;
+  min-height: clamp(96px, 22dvh, 170px);
   resize: vertical;
 }
 
@@ -951,6 +957,45 @@ header {
   outline: none;
   border-color: rgba(127, 70, 184, 0.55);
   box-shadow: 0 0 0 3px rgba(159, 106, 212, 0.14);
+}
+
+.favorite-quote-form__privacy {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(140, 72, 204, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.favorite-quote-form__check,
+.favorite-quote-form__author-options label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #24142f;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.favorite-quote-form__check input,
+.favorite-quote-form__author-options input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  accent-color: #9563b4;
+}
+
+.favorite-quote-form__author-options {
+  display: grid;
+  gap: 8px;
+  padding-left: 25px;
+}
+
+.favorite-quote-form__author-options[hidden] {
+  display: none;
 }
 
 .favorite-quote-form__actions {
@@ -1002,6 +1047,13 @@ header {
   margin: 10px 0 0;
   color: #24142f;
   font-weight: 700;
+}
+
+.favorite-quote-card__privacy {
+  margin: 8px 0 0;
+  color: #6e6178;
+  font-size: 0.83rem;
+  line-height: 1.4;
 }
 
 .favorite-quote-card__actions {
@@ -2168,12 +2220,13 @@ img {
 
   .favorite-quotes-modal {
     width: calc(100vw - 24px);
+    max-height: calc(100dvh - 20px);
     padding: 16px;
   }
 
   .favorite-quotes-modal__content {
     grid-template-columns: 1fr;
-    max-height: calc(86vh - 72px);
+    max-height: calc(100dvh - 92px);
     overflow-y: auto;
   }
 
@@ -2183,8 +2236,8 @@ img {
 
   .favorite-quotes-modal--add .favorite-quote-form {
     width: min(100%, 380px);
-    padding: 18px;
-    gap: 14px;
+    padding: 16px;
+    gap: 12px;
   }
 
   textarea {
@@ -2196,6 +2249,7 @@ img {
 @media (max-width: 900px) {
   .favorite-quotes-modal--add {
     width: min(92vw, 680px);
+    max-height: calc(100dvh - 24px);
   }
 
   .favorite-quotes-modal--add .favorite-quotes-modal__content {
@@ -2272,7 +2326,49 @@ img {
   }
 
   .favorite-quote-form__field textarea {
-    min-height: 140px;
+    min-height: 108px;
+  }
+}
+
+@media (max-height: 760px) {
+  .favorite-quotes-modal {
+    max-height: calc(100dvh - 16px);
+    padding: 14px;
+  }
+
+  .favorite-quotes-modal__header h3 {
+    font-size: 1.2rem;
+  }
+
+  .favorite-quotes-modal__close {
+    width: 34px;
+    height: 34px;
+  }
+
+  .favorite-quotes-modal__content {
+    max-height: calc(100dvh - 82px);
+  }
+
+  .favorite-quotes-modal--add .favorite-quote-form {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .favorite-quote-form__field {
+    gap: 6px;
+  }
+
+  .favorite-quote-form__field textarea {
+    min-height: 92px;
+  }
+
+  .favorite-quote-form__privacy {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .favorite-quote-form__actions {
+    gap: 8px;
   }
 }
 

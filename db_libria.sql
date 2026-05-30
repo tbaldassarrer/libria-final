@@ -27,6 +27,8 @@ CREATE TABLE `citasfavoritas` (
   `idUsuario` int NOT NULL,
   `obra` varchar(255) NOT NULL,
   `ordenVisual` int NOT NULL,
+  `public_in_libria_today` bit(1) NOT NULL DEFAULT b'1',
+  `publish_name` bit(1) NOT NULL DEFAULT b'0',
   `texto` varchar(1200) NOT NULL,
   PRIMARY KEY (`idCita`)
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -38,7 +40,7 @@ CREATE TABLE `citasfavoritas` (
 
 LOCK TABLES `citasfavoritas` WRITE;
 /*!40000 ALTER TABLE `citasfavoritas` DISABLE KEYS */;
-INSERT INTO `citasfavoritas` VALUES (10,14,'Liz Tomforde',2,'No tienes que amar tu cuerpo todos los días. Es poco realista esperarlo, pero estaré aquí amándolo los días que tú no puedas'),(11,28,'La hipótesis del amor - Ali Hazelwood',0,'Empiezo a preguntarme si estar enamorada es esto: que no te importe hacerte pedazos para que la otra persona pueda permanecer entera.'),(12,28,'d',1,'aa');
+INSERT INTO `citasfavoritas` VALUES (10,14,'Liz Tomforde',2,b'1',b'0','No tienes que amar tu cuerpo todos los días. Es poco realista esperarlo, pero estaré aquí amándolo los días que tú no puedas'),(11,28,'La hipótesis del amor - Ali Hazelwood',0,b'1',b'0','Empiezo a preguntarme si estar enamorada es esto: que no te importe hacerte pedazos para que la otra persona pueda permanecer entera.'),(12,28,'d',1,b'1',b'0','aa');
 /*!40000 ALTER TABLE `citasfavoritas` ENABLE KEYS */;
 UNLOCK TABLES;
 
